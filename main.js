@@ -422,14 +422,14 @@ for (const id of ['port', 'hub']) setupTabs($('#' + id))
   const PACKAGES = [
     ['torch', 'tensors, autograd and parameters.'], ['torch.optim', 'Adam and gradient clipping.'], ['torch.nn', 'PyTorch\'s layers, recurrent networks and Transformer.'], ['torch.models', 'GPT-style decoders and language models.'],
     ['torch.data', 'shuffled batches, optionally prepared by other tasks.', 1], ['torch.io', 'checkpoints and weight files.', 0], ['torch.text', 'the GPT-2 style tokenizer.', 0],
-    ['torch.hub', 'trained GPT-2 and Llama models.', 0], ['torch.cuda', 'training and generation on an NVIDIA GPU.', 2]]
+    ['torch.hub', 'trained GPT-2 and Llama models.', 0], ['torch.threads', 'training and generation on several CPU threads.', 1], ['torch.cuda', 'training and generation on an NVIDIA GPU.', 2]]
   const DEVICES = [['files', '.Fs', ' --caps Fs'], ['tasks', '.Scheduler', ' --caps Scheduler'], ['GPU driver', 'allow_ffi', ' --allow-ffi']]
   let chosen = 4
   const ROW = 36, dy = i => 52 + i * 112, dx = () => s.w - (s.w < 560 ? 46 : 120), R = () => s.w < 560 ? 30 : 38
   const left = () => s.w < 560 ? 112 : 150
   const path = (i, k) => [left(), i * ROW + 30, dx() - R() - 8, dy(k)]
   const LENGTH = 800
-  const s = scene($('.scene', root), () => 350, (d, W, H, ms) => {
+  const s = scene($('.scene', root), () => 386, (d, W, H, ms) => {
     const on = PACKAGES[chosen][2], r = R(), x0 = dx()
     // A disk platter, a bundle of tasks and a chip.
     d.add(x0 - r, dy(0) - r, x0 + r, dy(0) + r, false, (x, y) => {
