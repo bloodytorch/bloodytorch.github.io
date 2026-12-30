@@ -1,0 +1,33 @@
+# bloodytorch
+
+> A small PyTorch-style library in pure Blood: tensors, automatic differentiation, RNNs, LSTMs and Transformers, data loaders, checkpoints, and loading of GPT-2 and Llama models. It runs on the CPU, and optionally on an NVIDIA GPU. It is an experimental project, not for production. It needs Blood 0.0.25 or 0.0.26, a pre-alpha language; other versions may not compile it. It is not affiliated with or endorsed by PyTorch, the PyTorch Foundation or Meta.
+
+## Install
+
+    blood new app && cd app
+    REPO=github:bloodytorch/bloodytorch
+    blood pkg add $REPO --branch main --path torch
+    blood pkg add $REPO --branch main --path torch/optim --name torch.optim
+    blood pkg add $REPO --branch main --path torch/nn --name torch.nn
+    blood pkg add $REPO --branch main --path torch/models --name torch.models
+    blood pkg lock
+
+There are nine packages. The core four, installed above, reach nothing outside your program. The others need a grant: torch.data `--caps Scheduler`; torch.io, torch.text and torch.hub `--caps Fs`; torch.cuda `--allow-ffi`.
+
+## Read next
+
+- [README](https://github.com/bloodytorch/bloodytorch/blob/main/README.md): packages, a complete program, and PyTorch equivalents
+- [MIGRATING](https://github.com/bloodytorch/bloodytorch/blob/main/MIGRATING.md): names and behavior that changed
+- [PARITY](https://github.com/bloodytorch/bloodytorch/blob/main/PARITY.md): every public name in bloodytorch compared with PyTorch 2.6, and a list of what is missing
+- [Benchmarks](https://github.com/bloodytorch/bloodytorch/blob/main/bench/results.md)
+- `blood map 'torch.nn.*' --docs` lists everything a package offers
+
+## Status
+
+- Every planned change toward PyTorch 2.6 is done, attention and the Transformer included. PARITY lists what still differs.
+- That covers only what bloodytorch includes. Most of PyTorch's modules and optimizers aren't there: 137 modules and 13 optimizers are missing. The list: https://github.com/bloodytorch/bloodytorch/blob/main/PARITY.md#missing-modules-and-optimizers
+- bloodytorch computes activations, softmax, losses, norms and elementwise math 8 values at a time. Measured on 30 December 2026 with main, on one laptop (Core i5-13420H, WSL2), for small GPT-style models 64 to 512 wide: PyTorch (plain, one thread) trains 1.1 to 1.7× faster. bloodytorch's CPU code uses one thread; PyTorch can use every core.
+- Large matrix products come close to PyTorch's speed when both matrices are stored the plain way. Products with Linear's transposed weights are slower. They take more than half of a training step at widths 256 and 512, and are the largest part of the remaining gap.
+- NaN isn't hidden: relu, leaky relu, GELU (exact and tanh), SiLU, Mish, softplus, tanh, sigmoid, softmax and the cross-entropy loss are tested to give NaN where PyTorch 2.6 does, on the CPU and on the GPU. That covers these operations, not everything.
+- The torch.cuda tests pass on an RTX 4050.
+- License: MITNC-1.0, source-available, not OSI-approved.

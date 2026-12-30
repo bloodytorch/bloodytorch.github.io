@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bloodytorch: a PyTorch-style library in pure Blood</title>
+<meta name="description" content="Tensors, automatic differentiation, RNNs, LSTMs and Transformers in pure Blood. Loads GPT-2 and Llama models. Runs on the CPU, and optionally on an NVIDIA GPU.">
+<meta name="theme-color" content="#0c0c0c">
+<link rel="icon" href="favicon.svg">
+<link rel="alternate" href="llms.txt" type="text/plain">
+<link rel="stylesheet" href="style.css?v=c2a94318">
+</head>
+<body>
+<svg class="defs" width="0" height="0" aria-hidden="true"><filter id="ink-0" x="-12%" y="-25%" width="124%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".03 .04" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="ink-1" x="-12%" y="-25%" width="124%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".055 .085" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.6" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="ink-2" x="-12%" y="-25%" width="124%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".055 .085" numOctaves="2" seed="19"/><feDisplacementMap in="SourceGraphic" scale="3.6" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<main>
+<header class="hero">
+<h1 class="lockup"><svg viewBox="17 6 30 53" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M32 7C35 15 45 21 45 31a13 13 0 0 1-26 0C19 21 29 15 32 7Zm0 17c-1.5 4-6 6-6 11a6 6 0 0 0 12 0c0-5-4.5-7-6-11Z"/><path fill="currentColor" d="M22 47h20l-4 5v6H26v-6Z"/></svg><span>bloodytorch</span></h1>
+<p class="lead">a <span class="stamp">PyTorch-style</span> library in <span class="stamp">pure Blood</span>.<br>
+<span class="stamp">autograd</span>, RNNs, LSTMs and Transformers. loads <span class="stamp">GPT-2 and Llama</span>.<br>
+runs on the CPU. an <span class="stamp">NVIDIA GPU</span> is optional.</p>
+<p class="warn"><b>experimental, not for production.</b> needs Blood 0.0.25 or 0.0.26, a pre-alpha language. other versions may not compile it. not affiliated with PyTorch.</p>
+<div id="start"><div class="tabs" role="tablist" aria-label="How to install"><button type="button" role="tab" aria-selected="true">agent</button><button type="button" role="tab" aria-selected="false">terminal</button></div>
+<div class="panel"><button type="button" class="cmd"><span><span>Add bloodytorch from <i>https://github.com/bloodytorch/bloodytorch</i> to this project and read its README.</span></span><em>copy</em></button></div>
+<div class="panel"><button type="button" class="cmd"><span><span>blood new app &amp;&amp; cd app</span>
+<span>REPO=<i>github:bloodytorch/bloodytorch</i></span>
+<span>blood pkg add $REPO --branch main --path torch</span>
+<span>blood pkg add $REPO --branch main --path torch/optim --name torch.optim</span>
+<span>blood pkg add $REPO --branch main --path torch/nn --name torch.nn</span>
+<span>blood pkg add $REPO --branch main --path torch/models --name torch.models</span>
+<span>blood pkg lock</span></span><em>copy</em></button></div></div>
+<div class="actions"><a class="repo" href="https://github.com/bloodytorch/bloodytorch"><svg viewBox="17 6 30 53" aria-hidden="true"><path fill="var(--red)" fill-rule="evenodd" d="M32 7C35 15 45 21 45 31a13 13 0 0 1-26 0C19 21 29 15 32 7Zm0 17c-1.5 4-6 6-6 11a6 6 0 0 0 12 0c0-5-4.5-7-6-11Z"/><path fill="var(--red)" d="M22 47h20l-4 5v6H26v-6Z"/></svg>View on GitHub<small>main</small></a><a href="https://github.com/bloodytorch/bloodytorch/blob/main/README.md">README ↗</a></div>
+</header>
+<section class="band" id="autograd">
+<div class="rail"><h2>autograd</h2>
+<p>a <b>Tape</b> records each operation. <b>backward</b> walks it in reverse to find every gradient.</p>
+<p>the tape borrows the parameters, so they can’t change until you give it up.</p></div>
+<div class="body">
+<div class="head"><div class="tabs" role="tablist" aria-label="Autograd stage"><button type="button" role="tab" aria-selected="true">forward</button><button type="button" role="tab" aria-selected="false">backward</button><button type="button" role="tab" aria-selected="false">step</button></div><button type="button" class="act">reset</button></div>
+<p class="try">a model with two weights. <b>press step until the loss is gone.</b></p>
+<div class="scene"></div>
+<p class="status" aria-live="polite"></p><pre class="code">let t = params.tape()
+let x = t.leaf(torch.Tensor.from_vec([1, 2], [3.0f32, 4.0f32])?)
+let y = <mark data-when="0">t.matmul(x, w)?</mark>
+let squares = <mark data-when="0">t.mul(y, y)?</mark>
+let loss = <mark data-when="0">t.sum(squares)</mark>
+<mark data-when="1">t.backward(loss)?</mark>
+let grads = torch.Tape.into_param_grads(move t)
+<mark data-when="2">opt.step(mut params, grads)</mark></pre>
+</div>
+</section>
+<section class="band" id="models">
+<div class="rail"><h2>one loop, any model</h2>
+<p>put a Transformer, an LSTM or an RNN inside <b>LanguageModel</b>. training and cached generation stay the same.</p>
+<p>or write your own: implement <b>SequenceModel.run</b>.</p></div>
+<div class="body">
+<div class="tabs" role="tablist" aria-label="Sequence model"><button type="button" role="tab" aria-selected="true">Decoder</button><button type="button" role="tab" aria-selected="false">LSTM</button><button type="button" role="tab" aria-selected="false">RNN</button></div>
+<p class="try">how each token learns about the past. <b>pick a token.</b></p>
+<div class="scene"></div>
+<p class="status" aria-live="polite"></p><div class="panel"><pre class="code">let body = <mark data-lit>torch.models.Decoder.new</mark>(mut params, "body", config, mut rng)
+let model = torch.models.LanguageModel.new&lt;<mark data-lit>torch.models.Decoder</mark>&gt;(mut params, 5, 16, move body, mut rng)
+let opt = torch.optim.Adam.new(params, torch.optim.AdamOptions { lr: 0.02f32 })
+for _step in 0..80 {
+    model.train_step(mut params, mut opt, ids, next, 1, .Some(1.0f32))?
+}
+model.generate(params, mut out, 4, 8, 0.0f32, mut rng)?</pre></div>
+<div class="panel"><pre class="code">let body = <mark data-lit>torch.nn.LSTM.new</mark>(mut params, "body", 16, 16, 1, mut rng)
+let model = torch.models.LanguageModel.new&lt;<mark data-lit>torch.nn.LSTM</mark>&gt;(mut params, 5, 16, move body, mut rng)
+let opt = torch.optim.Adam.new(params, torch.optim.AdamOptions { lr: 0.02f32 })
+for _step in 0..80 {
+    model.train_step(mut params, mut opt, ids, next, 1, .Some(1.0f32))?
+}
+model.generate(params, mut out, 4, 8, 0.0f32, mut rng)?</pre></div>
+<div class="panel"><pre class="code">let body = <mark data-lit>torch.nn.RNN.new</mark>(mut params, "body", 16, 16, 1, mut rng)
+let model = torch.models.LanguageModel.new&lt;<mark data-lit>torch.nn.RNN</mark>&gt;(mut params, 5, 16, move body, mut rng)
+let opt = torch.optim.Adam.new(params, torch.optim.AdamOptions { lr: 0.02f32 })
+for _step in 0..80 {
+    model.train_step(mut params, mut opt, ids, next, 1, .Some(1.0f32))?
+}
+model.generate(params, mut out, 4, 8, 0.0f32, mut rng)?</pre></div>
+</div>
+</section>
+<section class="band" id="gap">
+<div class="rail"><h2>speed on the CPU</h2>
+<p>large matrix products come close to PyTorch’s speed when both matrices are stored the plain way. <b>Linear</b> keeps its weights turned round (transposed), as PyTorch does, and those products are slower here.</p>
+<p>they take more than half of a training step at widths 256 and 512, and are the largest part of the remaining gap.</p>
+<p><b>on one thread, PyTorch trains these small models 1.1 to 1.7× faster.</b></p>
+<p>bloodytorch’s CPU code uses one thread: the core packages can’t start others. PyTorch can use every core, and is then faster still.</p></div>
+<div class="body">
+<div class="bars"><div class="cols"><span>fastest run</span><span>bloodytorch<em>PyTorch 2.6 (100%)</em></span><span></span><span>here</span><span>PyTorch</span></div>
+<div><span>training, width 64</span><span class="bar"><i style="--v:90.7%"></i></span><span class="x">1.1× slower</span><span class="now">17.3 ms</span><span class="old">15.7 ms</span></div>
+<div><span>training, width 256</span><span class="bar"><i style="--v:58.3%"></i></span><span class="x">1.72× slower</span><span class="now">290 ms</span><span class="old">169 ms</span></div>
+<div><span>training, width 512</span><span class="bar"><i style="--v:67.3%"></i></span><span class="x">1.49× slower</span><span class="now">1,221 ms</span><span class="old">822 ms</span></div>
+<div><span>loss</span><span class="bar"><i style="--v:100.0%"></i></span><span class="x">tie</span><span class="now">1.08 ms</span><span class="old">1.12 ms</span></div></div>
+<p class="note">a longer bar is faster. one thread for both, against plain PyTorch 2.6, on one laptop: a Core i5-13420H under WSL2. the training rows time whole steps of small models only (64 to 512 wide, 2 to 6 layers), on 30 december 2026 with bloodytorch at main: 5 rounds, which varied by 7 to 23%. the loss row is forward and backward, from 3 rounds on 29 december, which varied by 3 to 10%. its code hasn’t changed since. <a href="https://github.com/bloodytorch/bloodytorch/blob/main/bench/results.md#training-steps-30-december-2026">every round ↗</a></p>
+<p class="note" style="margin-top:24px">next: faster products with Linear’s transposed weights.</p>
+</div>
+</section>
+<section class="band" id="nan">
+<div class="rail"><h2>NaN isn’t hidden</h2>
+<p>a NaN means something broke, so it should reach the loss, not turn into a normal number on the way.</p>
+<p>tested for relu, leaky relu, GELU (exact and tanh), SiLU, Mish, softplus, tanh, sigmoid, softmax and the cross-entropy loss: they give NaN where PyTorch 2.6 does, on the CPU and on the GPU.</p>
+<p>that covers these operations, not everything.</p></div>
+<div class="body">
+<div class="tabs" role="tablist" aria-label="Operation"><button type="button" role="tab" aria-selected="true">relu</button><button type="button" role="tab" aria-selected="false">softmax</button><button type="button" role="tab" aria-selected="false">loss</button></div>
+<p class="try">one row of numbers, and what comes out. <b>click an input to change it.</b></p>
+<div class="cells"></div>
+<p class="status" aria-live="polite"></p><div class="panel"><pre class="code">let y = t.relu(x)</pre></div>
+<div class="panel"><pre class="code">let y = t.softmax(x)?</pre></div>
+<div class="panel"><pre class="code">let loss = t.cross_entropy(x, [0])?</pre><p class="note">the first number belongs to the right answer.</p></div>
+</div>
+</section>
+<section class="band" id="parity">
+<div class="rail"><h2>matching PyTorch 2.6</h2>
+<p>every public name in bloodytorch was compared with PyTorch 2.6. <span class="stamp">20 of 21</span> differences are settled. loading .pt files is left as a gap.</p>
+<p>this covers only what bloodytorch includes. most of PyTorch’s modules and optimizers aren’t there: 137 modules and 13 optimizers are missing. <a href="https://github.com/bloodytorch/bloodytorch/blob/main/PARITY.md#missing-modules-and-optimizers">the list ↗</a></p>
+<p>distilgpt2’s outputs match PyTorch within 0.0001, on values up to 105.</p>
+<p><a href="https://github.com/bloodytorch/bloodytorch/blob/main/PARITY.md">full comparison ↗</a></p></div>
+<div class="body">
+<p class="try" style="margin-top:0">red is done. <b>pick a difference.</b></p><div class="drops"><button type="button" aria-pressed="false" data-done data-text="Linear stores weights as [outputs, inputs]" data-stage="" aria-label="1: Linear stores weights as [outputs, inputs]"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>1</button><button type="button" aria-pressed="false" data-done data-text="Linear’s starting values" data-stage="" aria-label="2: Linear’s starting values"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>2</button><button type="button" aria-pressed="false" data-done data-text="train_step clips only when asked" data-stage="" aria-label="3: train_step clips only when asked"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>3</button><button type="button" aria-pressed="false" data-done data-text="clip_grad_norm_ uses PyTorch’s formula" data-stage="" aria-label="4: clip_grad_norm_ uses PyTorch’s formula"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>4</button><button type="button" aria-pressed="false" data-done data-text="unused parameters get no gradient" data-stage="" aria-label="5: unused parameters get no gradient"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>5</button><button type="button" aria-pressed="false" data-done data-text="NaN and minus infinity pass through" data-stage="" aria-label="6: NaN and minus infinity pass through"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>6</button><button type="button" aria-pressed="false" data-done  data-text="the LSTM’s gate order" data-stage="" aria-label="7: the LSTM’s gate order"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>7</button><button type="button" aria-pressed="false" data-done  data-text="Transformer defaults" data-stage="" aria-label="8: Transformer defaults"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>8</button><button type="button" aria-pressed="false" data-done  data-text="broadcasting in add, sub and mul" data-stage="" aria-label="9: broadcasting in add, sub and mul"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>9</button><button type="button" aria-pressed="false" data-done  data-text="matmul with 1-D inputs and broadcast batches" data-stage="" aria-label="10: matmul with 1-D inputs and broadcast batches"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>10</button><button type="button" aria-pressed="false" data-done  data-text="shape operations: negative dimensions, narrow, cat" data-stage="" aria-label="11: shape operations: negative dimensions, narrow, cat"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>11</button><button type="button" aria-pressed="false" data-done  data-text="cross_entropy options" data-stage="" aria-label="12: cross_entropy options"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>12</button><button type="button" aria-pressed="false" data-done data-text="Adam’s options and defaults" data-stage="" aria-label="13: Adam’s options and defaults"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>13</button><button type="button" aria-pressed="false" data-done  data-text="layer arguments and defaults" data-stage="" aria-label="14: layer arguments and defaults"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>14</button><button type="button" aria-pressed="false" data-done  data-text="RNN and LSTM names and options" data-stage="" aria-label="15: RNN and LSTM names and options"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>15</button><button type="button" aria-pressed="false" data-done  data-text="MultiheadAttention" data-stage="" aria-label="16: MultiheadAttention"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>16</button><button type="button" aria-pressed="false" data-done  data-text="encoder and decoder layers" data-stage="" aria-label="17: encoder and decoder layers"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>17</button><button type="button" aria-pressed="false" data-done  data-text="the Transformer’s interface" data-stage="" aria-label="18: the Transformer’s interface"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>18</button><button type="button" aria-pressed="false"  data-text="loading .pt files" data-stage="" aria-label="19: loading .pt files"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>19</button><button type="button" aria-pressed="false" data-done data-text="old checkpoints never load wrongly" data-stage="" aria-label="20: old checkpoints never load wrongly"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>20</button><button type="button" aria-pressed="false" data-done  data-text="data loader defaults" data-stage="" aria-label="21: data loader defaults"><svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1.5 17.8 14.5a9 9 0 1 1-15.6 0Z"/></svg>21</button></div>
+<p class="status" aria-live="polite"></p>
+</div>
+</section>
+<section class="band" id="port">
+<div class="rail"><h2>coming from PyTorch</h2>
+<p>the ideas are the same. the graph and the parameters are values you hold, instead of state behind each tensor.</p>
+<p><a href="https://github.com/bloodytorch/bloodytorch/blob/main/MIGRATING.md">names that changed ↗</a></p></div>
+<div class="body">
+<div class="tabs" role="tablist" aria-label="Task"><button type="button" role="tab" aria-selected="true">train</button><button type="button" role="tab" aria-selected="false">dropout</button><button type="button" role="tab" aria-selected="false">save</button></div><div style="height:22px"></div><div class="panel"><div class="pair"><span class="stamp">Blood</span><pre class="code">let t = params.training_tape(seed)
+let logits = layer.forward(mut t, x)?
+let loss = t.cross_entropy(logits, targets)?
+<mark data-lit>t.backward(loss)?</mark>
+let grads = torch.Tape.into_param_grads(move t)
+torch.optim.clip_grad_norm_(mut grads, 1.0f32, torch.optim.ClipOptions {})?
+opt.step(mut params, grads)</pre><span class="tag">PyTorch</span><pre class="code">opt.zero_grad()
+logits = layer(x)
+loss = F.cross_entropy(logits, targets)
+loss.backward()
+torch.nn.utils.clip_grad_norm_(layer.parameters(), 1.0)
+opt.step()</pre></div></div>
+<div class="panel"><div class="pair"><span class="stamp">Blood</span><pre class="code">let training = params.<mark data-lit>training_tape(seed)</mark>
+let predicting = params.<mark data-lit>tape()</mark></pre><span class="tag">PyTorch</span><pre class="code">model.train()
+model.eval()</pre></div><p class="note">dropout belongs to the tape. the same seed always drops the same elements.</p></div>
+<div class="panel"><div class="pair"><span class="stamp">Blood</span><pre class="code">torch.io.save(params, <mark data-lit>"model.safetensors"</mark>)?
+torch.io.load(mut params, "model.safetensors")?</pre><span class="tag">PyTorch</span><pre class="code">torch.save(model.state_dict(), "model.pt")
+model.load_state_dict(torch.load("model.pt"))</pre></div><p class="note">if a name or shape doesn’t match, load says which tensor is wrong and changes nothing.</p></div>
+</div>
+</section>
+<section class="band" id="storage">
+<div class="rail"><h2>smaller weights</h2>
+<p>arithmetic is in <b>f32</b>. weights can be stored in fewer bytes to generate from a model that wouldn’t fit.</p>
+<p>stored weights can’t be trained. <b>backward</b> fails with <b>ShapeError.Stored</b>.</p></div>
+<div class="body">
+<div class="head"><div class="tabs" role="tablist" aria-label="Stored type"><button type="button" role="tab" aria-selected="true">F32</button><button type="button" role="tab" aria-selected="false">BF16</button><button type="button" role="tab" aria-selected="false">Q8_0</button><button type="button" role="tab" aria-selected="false">Q4_0</button></div><button type="button" class="act">new weights</button></div>
+<p class="try">one block of 32 weights. red is the error. <b>drag a weight.</b></p>
+<div class="scene"></div>
+<p class="stats" aria-live="polite"></p><div class="panel"><pre class="code">let m = torch.hub.Pretrained.load("gpt2")?</pre></div>
+<div class="panel"><pre class="code">let m = torch.hub.Pretrained.load_as("gpt2", <mark data-lit>.BF16</mark>)?</pre></div>
+<div class="panel"><pre class="code">let m = torch.hub.Pretrained.load_as("gpt2", <mark data-lit>.Q8_0</mark>)?</pre></div>
+<div class="panel"><pre class="code">let m = torch.hub.Pretrained.load_as("gpt2", <mark data-lit>.Q4_0</mark>)?</pre></div>
+</div>
+</section>
+<section class="band" id="caps">
+<div class="rail"><h2>only what you grant</h2>
+<p>the library is split into packages. each reaches one thing outside your program at most, and the core four reach nothing.</p>
+<p>Blood checks this when it compiles, and you grant the rest when you add a package.</p></div>
+<div class="body">
+<p class="try" style="margin-top:0">nine packages and what they can reach. <b>pick a package.</b></p>
+<div class="scene"></div>
+<p class="status" aria-live="polite"></p>
+<pre class="code" id="caps-code"></pre>
+</div>
+</section>
+<section class="band" id="hub">
+<div class="rail"><h2>GPT-2 and Llama</h2>
+<p>builds a trained model from a Hugging Face folder or a llama.cpp <b>.gguf</b> file.</p>
+<p>settings that would change the results are refused, not ignored.</p></div>
+<div class="body">
+<div class="tabs" role="tablist" aria-label="Source"><button type="button" role="tab" aria-selected="true">folder</button><button type="button" role="tab" aria-selected="false">GGUF</button><button type="button" role="tab" aria-selected="false">text</button></div><div style="height:22px"></div><div class="panel"><pre class="code">let m = <mark data-lit>torch.hub.Pretrained.load("gpt2")?</mark>
+let rng = std.rand.seeded(0)
+let ids: Vec&lt;u64&gt; = [464, 3290]
+m.model.generate(m.params, mut ids, 40, m.config.context, 0.0f32, mut rng)?</pre><p class="note">a PyTorch .bin file holds a pickle, which can run any code in Python. here nothing in it runs.</p></div>
+<div class="panel"><pre class="code">let file = "SmolLM2-360M-Instruct-Q4_K_M.gguf"
+let m = <mark data-lit>torch.hub.Pretrained.load_gguf(file)?</mark>
+let vocab = torch.hub.GgufVocab.load(file)?</pre><p class="note">the weights keep the file’s own types, so a 4-bit model stays as small in memory as on disk.</p></div>
+<div class="panel"><pre class="code">let tokenizer = <mark data-lit>torch.text.Tokenizer.load("gpt2/tokenizer.json")?</mark>
+let ids = tokenizer.encode("Hello world")
+let text = tokenizer.decode(ids)</pre><p class="note">a tokenizer that would split text differently is refused.</p></div>
+</div>
+</section>
+<section class="band" id="cuda">
+<div class="rail"><h2>NVIDIA GPU</h2>
+<p>the same model, run by the driver’s own library. no CUDA toolkit.</p>
+<p>its tests pass on an RTX 4050.</p>
+<p><a href="https://github.com/bloodytorch/bloodytorch/blob/main/torch/cuda/README.md">torch.cuda ↗</a></p></div>
+<div class="body">
+<pre class="code">provide { <mark data-lit>torch.cuda.Cu</mark> } {
+    let gpu = torch.cuda.Gpu.open(params)?
+    for step in 0..10 {
+        let t = params.<mark data-lit>graph</mark>(.Some(step))
+        let loss = model.loss(mut t, [0, 1, 2, 3], [1, 2, 3, 4], 1)?
+        gpu.train_step(t, loss, torch.optim.AdamOptions { lr: 0.01f32 }, .Some(1.0f32))?
+    }
+    // The trained values stay on the GPU until you ask for them.
+    gpu.download(mut params)?
+    gpu.close()
+}</pre><p class="note"><b style="color:#fff;font-weight:400">graph</b> makes a lazy tape: it records operations and checks shapes, and the GPU does the computing.</p>
+</div>
+</section>
+</main>
+<footer>
+<svg viewBox="17 6 30 53" aria-hidden="true"><path fill="var(--red)" fill-rule="evenodd" d="M32 7C35 15 45 21 45 31a13 13 0 0 1-26 0C19 21 29 15 32 7Zm0 17c-1.5 4-6 6-6 11a6 6 0 0 0 12 0c0-5-4.5-7-6-11Z"/><path fill="var(--red)" d="M22 47h20l-4 5v6H26v-6Z"/></svg>
+<p>©2026 nicolacalzone · <a href="https://github.com/bloodytorch/bloodytorch">github</a> · <a href="https://github.com/bloodytorch/bloodytorch/blob/main/LICENSE">MITNC-1.0 license</a> · <a href="llms.txt">llms.txt</a></p>
+<p>an independent, experimental library. not affiliated with or endorsed by <a href="https://blood-lang.org/">Blood</a>, PyTorch, the PyTorch Foundation or Meta.</p>
+</footer>
+<script src="main.js?v=b6093bbf"></script>
+</body>
+</html>
